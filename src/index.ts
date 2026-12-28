@@ -14,22 +14,25 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(__dirname, "..", ".env") });
 
 function requireEnv(name: string): string {
-  const value = process.env[name];
+  const value = process.env[name]?.trim();
   if (!value) {
     throw new Error(`Missing required environment variable: ${name}. See .env.example for required variables.`);
   }
   return value;
 }
 
-const client = new XApiClient({
-  apiKey: requireEnv("X_API_KEY"),
-  apiSecret: requireEnv("X_API_SECRET"),
-  accessToken: requireEnv("X_ACCESS_TOKEN"),
-  accessTokenSecret: requireEnv("X_ACCESS_TOKEN_SECRET"),
+const credentials = {
+  apiKey: process.env.X_API_KEY?.trim() ?? "",
+  apiSecret: process.env.X_API_SECRET?.trim() ?? "",
+  accessToken: process.env.X_ACCESS_TOKEN?.trim() ?? "",
+  accessTokenSecret: process.env.X_ACCESS_TOKEN_SECRET?.trim() ?? "",
   bearerToken: requireEnv("X_BEARER_TOKEN"),
   oauth2ClientId: process.env.X_OAUTH2_CLIENT_ID,
   oauth2ClientSecret: process.env.X_OAUTH2_CLIENT_SECRET,
-});
+};
+const client = new XApiClient(credentials);
+const hasUserAuth = Boolean(credentials.apiKey && credentials.apiSecret &&
+  credentials.accessToken && credentials.accessTokenSecret);
 
 const server = new McpServer({
   name: "x-mcp",
@@ -142,7 +145,7 @@ function computeDigest(tweets: Array<{ id?: string; text?: string; created_at?: 
 // TWEET TOOLS
 // ============================================================
 
-server.tool(
+if (hasUserAuth) server.tool(
   "post_tweet",
   "Create a new post on X (Twitter). Supports short posts and long-form articles (long posts are published automatically when the text exceeds 280 characters on eligible/Premium accounts), polls, and media attachments. Media can be attached either by media_id (from upload_media) or by passing media_urls, which are fetched and uploaded server-side so a video post completes in a single call.",
   {
@@ -168,7 +171,7 @@ server.tool(
   },
 );
 
-server.tool(
+if (hasUserAuth) server.tool(
   "reply_to_tweet",
   "Reply to an existing post on X. Provide the tweet ID or URL to reply to. NOTE: As of Feb 2026, X restricts programmatic replies on all self-serve tiers (Free, Basic, Pro, Pay-Per-Use) -- you can only reply if the original author @mentions you or quotes your post. Otherwise the API will return an error. Enterprise is exempt. Consider using quote_tweet as an alternative.",
   {
@@ -192,7 +195,7 @@ server.tool(
   },
 );
 
-server.tool(
+if (hasUserAuth) server.tool(
   "quote_tweet",
   "Quote retweet a post on X. Adds your commentary above the quoted post.",
   {
@@ -216,7 +219,7 @@ server.tool(
   },
 );
 
-server.tool(
+if (hasUserAuth) server.tool(
   "delete_tweet",
   "Delete a post on X by its ID.",
   {
@@ -314,7 +317,7 @@ server.tool(
   },
 );
 
-server.tool(
+if (hasUserAuth) server.tool(
   "get_mentions",
   "Fetch recent mentions of the authenticated user.",
   {
@@ -331,7 +334,7 @@ server.tool(
   },
 );
 
-server.tool(
+if (hasUserAuth) server.tool(
   "get_followers",
   "List followers of a user by their numeric user ID.",
   {
@@ -349,7 +352,7 @@ server.tool(
   },
 );
 
-server.tool(
+if (hasUserAuth) server.tool(
   "get_following",
   "List who a user follows by their numeric user ID.",
   {
@@ -371,7 +374,7 @@ server.tool(
 // ENGAGEMENT TOOLS
 // ============================================================
 
-server.tool(
+if (hasUserAuth) server.tool(
   "like_tweet",
   "Like a post on X. NOTE: As of Aug 2025, this endpoint was removed from the Free API tier. Only works on paid tiers (Basic, Pro, Enterprise).",
   {
@@ -388,7 +391,7 @@ server.tool(
   },
 );
 
-server.tool(
+if (hasUserAuth) server.tool(
   "retweet",
   "Retweet a post on X.",
   {
@@ -409,7 +412,7 @@ server.tool(
 // BOOKMARKS (requires OAuth 2.0 -- run setup_oauth2 first)
 // ============================================================
 
-server.tool(
+if (hasUserAuth) server.tool(
   "setup_oauth2",
   "One-time setup: Authorize OAuth 2.0 for bookmark access. Opens a browser for X login. Required before using get_bookmarks, bookmark_tweet, or unbookmark_tweet.",
   {},
@@ -423,7 +426,7 @@ server.tool(
   },
 );
 
-server.tool(
+if (hasUserAuth) server.tool(
   "get_bookmarks",
   "Fetch the authenticated user's bookmarked posts. Returns tweets with author info and metrics.",
   {
@@ -440,7 +443,7 @@ server.tool(
   },
 );
 
-server.tool(
+if (hasUserAuth) server.tool(
   "bookmark_tweet",
   "Bookmark a post on X.",
   {
@@ -457,7 +460,7 @@ server.tool(
   },
 );
 
-server.tool(
+if (hasUserAuth) server.tool(
   "unbookmark_tweet",
   "Remove a bookmark from a post on X.",
   {
@@ -478,7 +481,7 @@ server.tool(
 // MEDIA
 // ============================================================
 
-server.tool(
+if (hasUserAuth) server.tool(
   "upload_media",
   "Upload an image, GIF, or video to X and return a media_id to attach to posts. Provide EITHER media_url (an https URL that is fetched and uploaded server-side) OR media_data (base64) together with mime_type. Videos and GIFs are processed asynchronously; this waits until processing succeeds before returning. Size limits: video 512MB, GIF 15MB, image 5MB.",
   {
@@ -512,7 +515,7 @@ server.tool(
 // METRICS
 // ============================================================
 
-server.tool(
+if (hasUserAuth) server.tool(
   "get_metrics",
   "Get engagement metrics for a specific post (impressions, likes, retweets, replies, quotes, bookmarks). Requires the tweet to be authored by the authenticated user for non-public metrics.",
   {
@@ -533,7 +536,7 @@ server.tool(
 // ENGAGEMENT (undo + relationships)
 // ============================================================
 
-server.tool(
+if (hasUserAuth) server.tool(
   "unlike_tweet",
   "Remove a like from a post on X.",
   { tweet_id: z.string().describe("The tweet ID or URL to unlike") },
@@ -547,7 +550,7 @@ server.tool(
   },
 );
 
-server.tool(
+if (hasUserAuth) server.tool(
   "unretweet",
   "Undo a retweet of a post on X.",
   { tweet_id: z.string().describe("The tweet ID or URL to un-retweet") },
@@ -561,7 +564,7 @@ server.tool(
   },
 );
 
-server.tool(
+if (hasUserAuth) server.tool(
   "follow_user",
   "Follow a user. Requires the target's numeric user ID (use get_user to resolve a username).",
   { user_id: z.string().describe("The numeric user ID to follow") },
@@ -575,7 +578,7 @@ server.tool(
   },
 );
 
-server.tool(
+if (hasUserAuth) server.tool(
   "unfollow_user",
   "Unfollow a user by their numeric user ID.",
   { user_id: z.string().describe("The numeric user ID to unfollow") },
@@ -589,7 +592,7 @@ server.tool(
   },
 );
 
-server.tool(
+if (hasUserAuth) server.tool(
   "mute_user",
   "Mute a user by their numeric user ID.",
   { user_id: z.string().describe("The numeric user ID to mute") },
@@ -603,7 +606,7 @@ server.tool(
   },
 );
 
-server.tool(
+if (hasUserAuth) server.tool(
   "unmute_user",
   "Unmute a user by their numeric user ID.",
   { user_id: z.string().describe("The numeric user ID to unmute") },
@@ -617,7 +620,7 @@ server.tool(
   },
 );
 
-server.tool(
+if (hasUserAuth) server.tool(
   "block_user",
   "Block a user by their numeric user ID.",
   { user_id: z.string().describe("The numeric user ID to block") },
@@ -631,7 +634,7 @@ server.tool(
   },
 );
 
-server.tool(
+if (hasUserAuth) server.tool(
   "unblock_user",
   "Unblock a user by their numeric user ID.",
   { user_id: z.string().describe("The numeric user ID to unblock") },
@@ -645,7 +648,7 @@ server.tool(
   },
 );
 
-server.tool(
+if (hasUserAuth) server.tool(
   "hide_reply",
   "Hide or unhide a reply to one of your posts.",
   {
@@ -666,7 +669,7 @@ server.tool(
 // RETRIEVAL
 // ============================================================
 
-server.tool(
+if (hasUserAuth) server.tool(
   "get_home_timeline",
   "Fetch the authenticated user's home timeline (reverse chronological) -- the posts from accounts they follow.",
   {
@@ -683,7 +686,7 @@ server.tool(
   },
 );
 
-server.tool(
+if (hasUserAuth) server.tool(
   "get_liked_tweets",
   "List the posts a user has liked, by their numeric user ID.",
   {
@@ -701,7 +704,7 @@ server.tool(
   },
 );
 
-server.tool(
+if (hasUserAuth) server.tool(
   "get_retweeters",
   "List the users who retweeted a given post.",
   {
@@ -719,7 +722,7 @@ server.tool(
   },
 );
 
-server.tool(
+if (hasUserAuth) server.tool(
   "get_quote_tweets",
   "List quote posts of a given post.",
   {
@@ -741,7 +744,7 @@ server.tool(
 // DIRECT MESSAGES
 // ============================================================
 
-server.tool(
+if (hasUserAuth) server.tool(
   "send_dm",
   "Send a direct message to a user. Requires the recipient's numeric user ID (use get_user to resolve a username). Needs dm.write permission on the app's access token.",
   {
@@ -762,7 +765,7 @@ server.tool(
 // THREADS & COMPOSING
 // ============================================================
 
-server.tool(
+if (hasUserAuth) server.tool(
   "post_thread",
   "Post a thread (a chain of self-replies). Provide either `texts` (each item becomes one post) or a single long `text` that is auto-split into <=280-weighted-char posts at sentence/word boundaries (never cutting a URL). Returns every posted tweet id/URL. If a post fails mid-thread, the posts made so far are returned with the error.",
   {
@@ -854,7 +857,7 @@ server.tool(
 // CONVERSATIONS
 // ============================================================
 
-server.tool(
+if (hasUserAuth) server.tool(
   "get_conversation",
   "Fetch a whole thread/conversation from any tweet in it: returns the root post and the replies in time order (replies come from recent search, last ~7 days). Useful for reading full context before replying or summarizing.",
   {
@@ -875,7 +878,7 @@ server.tool(
 // ANALYTICS DIGEST
 // ============================================================
 
-server.tool(
+if (hasUserAuth) server.tool(
   "get_analytics_digest",
   "Summarize the performance of your recent posts in one call: total/average engagement, engagement rate (when impressions are available), best posting hours (UTC), and your top posts.",
   {
