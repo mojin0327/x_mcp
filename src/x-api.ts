@@ -40,20 +40,22 @@ export interface XApiConfig {
 }
 
 export class XApiClient {
-  private oauth: OAuth;
+  private oauth?: OAuth;
   private token: OAuth.Token;
   private bearerToken: string;
   private authenticatedUserId: string | null = null;
   private oauth2: OAuth2Manager;
 
   constructor(private config: XApiConfig) {
-    this.oauth = new OAuth({
-      consumer: { key: config.apiKey, secret: config.apiSecret },
-      signature_method: "HMAC-SHA1",
-      hash_function(baseString, key) {
-        return crypto.createHmac("sha1", key).update(baseString).digest("base64");
-      },
-    });
+    if (config.apiKey && config.apiSecret && config.accessToken && config.accessTokenSecret) {
+      this.oauth = new OAuth({
+        consumer: { key: config.apiKey, secret: config.apiSecret },
+        signature_method: "HMAC-SHA1",
+        hash_function(baseString, key) {
+          return crypto.createHmac("sha1", key).update(baseString).digest("base64");
+        },
+      });
+    }
     this.token = { key: config.accessToken, secret: config.accessTokenSecret };
     this.bearerToken = config.bearerToken;
     this.oauth2 = new OAuth2Manager(
@@ -646,6 +648,7 @@ export class XApiClient {
     if (data) {
       requestData.data = data;
     }
+    if (!this.oauth) throw new Error("This operation requires OAuth 1.0a user credentials.");
     const authHeader = this.oauth.toHeader(this.oauth.authorize(requestData, this.token));
     return { Authorization: authHeader.Authorization };
   }
