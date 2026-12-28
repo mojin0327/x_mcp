@@ -1,17 +1,44 @@
 # X MCP on NodeFlare
 
-This fork supports read-only startup with just `X_BEARER_TOKEN` (raw app token).
-Use a private Node.js STDIO server, build with `npm run build`, start with
-`node dist/index.js`, and leave upstream HTTP authentication disabled.
-Keep secrets in the host's environment settings. Never commit them.
+## Private Streamable HTTP deployment
 
-App mode exposes get_tweet, search_tweets, get_user, get_timeline and
-preview_post. X may charge for reads. The legacy instructions below apply
-to the full tool set, which still requires OAuth 1.0a user credentials.
+Use the GitHub source on the main branch with these settings.
+
+| Setting | Value |
+| --- | --- |
+| Runtime | Node.js 22 |
+| Transport | Streamable HTTP |
+| Root | Repository root |
+| MCP path | `/mcp` |
+| Build | `npm run build` |
+| Start | `node dist/index.js --nodeflare` |
+| Required secret | `X_BEARER_TOKEN` (raw app token, without the Bearer prefix) |
+| Visibility | Private, NodeFlare authentication enabled |
+| Upstream authentication | None |
+
+The VM supplies `PORT` or `MCP_HTTP_PORT`. The NodeFlare flag binds to
+`0.0.0.0` inside the VM. Only use it behind an authenticated proxy.
+This server has no built-in HTTP authentication. Never expose it directly
+or put your X token in client headers or the repository.
+
+HTTP exposes only `get_tweet`, `search_tweets`, `get_user`, `get_timeline`
+and `preview_post`, even if legacy keys are present. Use `preview_post` first
+to check MCP without X traffic. Then test `get_user` through the connected
+client. X may charge for reads. Test on the external client as well as
+the dashboard because their runtime routes can differ.
+
+## Local use
+
+- `node dist/index.js` or `--stdio` keeps STDIO and its previous credential modes.
+- `node dist/index.js --http` listens on loopback, default port 3000.
+- Streamable HTTP is stateless. POST to `/mcp` with an MCP client. GET returns 405.
+- Run `npm ci && npm run build && node smoke.mjs` in a clean checkout without
+  a .env file. Tests use fake credentials and mock X responses.
+
+## Legacy STDIO documentation
+
+The full tool set below still requires OAuth 1.0a user credentials.
 OAuth 2.0 user-only posting is not implemented.
-
-Run `npm ci && npm run build && node smoke.mjs` in a clean checkout without
-a .env file. The smoke test uses fake credentials and mocks X requests.
 
 ---
 
