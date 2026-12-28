@@ -1,3 +1,20 @@
+# X MCP on NodeFlare
+
+This fork supports read-only startup with just `X_BEARER_TOKEN` (raw app token).
+Use a private Node.js STDIO server, build with `npm run build`, start with
+`node dist/index.js`, and leave upstream HTTP authentication disabled.
+Keep secrets in the host's environment settings. Never commit them.
+
+App mode exposes get_tweet, search_tweets, get_user, get_timeline and
+preview_post. X may charge for reads. The legacy instructions below apply
+to the full tool set, which still requires OAuth 1.0a user credentials.
+OAuth 2.0 user-only posting is not implemented.
+
+Run `npm ci && npm run build && node smoke.mjs` in a clean checkout without
+a .env file. The smoke test uses fake credentials and mocks X requests.
+
+---
+
 # x-mcp
 
 An MCP (Model Context Protocol) server that gives AI agents full access to the X (Twitter) API. Post tweets, search, read timelines, like, retweet, upload media -- all through natural language.
@@ -385,3 +402,4 @@ The `search_tweets` tool supports X's full query language:
 MIT
 
 # x_mcp
+
